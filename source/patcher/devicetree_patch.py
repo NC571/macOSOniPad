@@ -221,7 +221,7 @@ def patch_devicetree_for_macos(
     if b"t8027" in root_compat or prod_model.startswith("iPad8,"):
         is_a12z = prod_model in ("iPad8,9", "iPad8,10", "iPad8,11", "iPad8,12")
         soc_info = ("Apple A12Z Bionic" if is_a12z else "Apple A12X Bionic", 4, 4, "LPDDR4X")
-    elif b"t8020" in root_compat or prod_model.startswith("iPad11,"):
+    elif b"t8020" in root_compat or prod_model.startswith("iPad11,") or prod_model.startswith("iPhone11,"):
         soc_info = ("Apple A12 Bionic", 2, 4, "LPDDR4X")
     elif b"t8030" in root_compat or prod_model.startswith("iPad12,"):
         soc_info = ("Apple A13 Bionic", 2, 4, "LPDDR4X")

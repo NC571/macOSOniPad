@@ -67,6 +67,14 @@ BOARDS: dict[str, BoardSpec] = {
     "j218":  BoardSpec("j218",  "iPad11,4", "iPad Air (3rd gen, Cellular)",           "A12",  "0x8020", "0x1E", "a12_spring2019", "j217",    "j218ap",  "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 3),
     "j171a": BoardSpec("j171a", "iPad11,6", 'iPad 10.2" (8th gen, Wi-Fi)',            "A12",  "0x8020", "0x24", "a12_102",        "ipad11b", "j171aap", "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 3),
     "j172a": BoardSpec("j172a", "iPad11,7", 'iPad 10.2" (8th gen, Cellular)',         "A12",  "0x8020", "0x26", "a12_102",        "ipad11b", "j172aap", "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 3),
+    # --- A12 (T8020, Lightning) -- iPhone (EXPERIMENTAL: not an iPad; see note in README port) ---
+    # Headless/"Mac mini" target: no camera, no Face ID/TrueDepth, no Apple Pencil, so aop_fw/isp_fw
+    # are left "" on purpose (not a TODO -- there's deliberately nothing to point them at), and
+    # config.env.example defaults MACOSONIPAD_ENABLE_AOP/LOAD_AOP/LOAD_ISP/ENABLE_STYLUS to 0 for
+    # this board. If a later use case wants Face ID or the cameras, those firmware paths and the
+    # fstab/xART SEP-pruning logic in devicetree_patch.py (written for iPad's Touch ID SEP layout)
+    # both still need real work -- revisit this comment before relying on either.
+    "d321":  BoardSpec("d321",  "iPhone11,2", "iPhone XS (Global/Canada, single-SIM)", "A12",  "0x8020", "0x0E", "a12_iphone", "d321",    "d321ap",  "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 4),
     # --- A13 (T8030, Lightning) ---
     "j181":  BoardSpec("j181",  "iPad12,1", 'iPad 10.2" (9th gen, Wi-Fi)',            "A13",  "0x8030", "0x18", "a13", "ipad12p", "j181ap", "Firmware/agx/armfw_g12p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA13", "Lightning", 3),
     "j182":  BoardSpec("j182",  "iPad12,2", 'iPad 10.2" (9th gen, Cellular)',         "A13",  "0x8030", "0x1A", "a13", "ipad12p", "j182ap", "Firmware/agx/armfw_g12p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA13", "Lightning", 3),

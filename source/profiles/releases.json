@@ -67,6 +67,19 @@
             "dec/a13_{build}/kernelcache.release.iPad12,1*"
           ],
           "url": "https://updates.cdn-apple.com/2026FallFCS/85c64856-b2bc-4786-aea2-6a5f63233d8b/iPad_10.2_2021_27.3.1_24C101_Restore.ipsw"
+        },
+        "a12_iphone": {
+          "_TODO": "PLACEHOLDER -- version/build/url below are NOT real. Run `.venv/bin/python tools/resolve_release.py --add-profile <name>` (reads lookup_device via the live Apple TSS/ipsw.me signing catalog) or `tools/fetch_tss_ticket.py` to fill these with the actual currently-signed iPhone11,2 build + CDN URL before running anything else.",
+          "version": "UNKNOWN",
+          "build": "UNKNOWN",
+          "lookup_device": "iPhone11,2",
+          "fw_subdir": "a12_iphone_{build}",
+          "dec_subdir": "a12_iphone_{build}",
+          "kernel_candidates": [
+            "a12_iphone_{build}/{build}__*/kernelcache.release.iPhone11,2*",
+            "dec/a12_iphone_{build}/kernelcache.release.iPhone11,2*"
+          ],
+          "url": "UNKNOWN"
         }
       }
     },
