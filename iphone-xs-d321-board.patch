@@ -1,0 +1,77 @@
+diff --git a/source/config.env.example b/source/config.env.example
+index 3211fa2..cec11a9 100644
+--- a/source/config.env.example
++++ b/source/config.env.example
+@@ -18,6 +18,16 @@ RELEASE_PROFILE="${RELEASE_PROFILE:-macos27.3.1}"
+ # run `python -m patcher.boards --list` for all 20)
+ BOARD="${BOARD:-j417}"
+ 
++# d321 (iPhone XS, headless/"Mac mini" use): no camera and no Face ID/TrueDepth means the AOP
++# and ISP firmware paths are irrelevant, so default those features off instead of leaving them
++# as dead weight pointed at unverified firmware. Still fully overridable via the real env var.
++if [ "$BOARD" = "d321" ]; then
++    MACOSONIPAD_ENABLE_AOP="${MACOSONIPAD_ENABLE_AOP:-0}"
++    MACOSONIPAD_LOAD_AOP="${MACOSONIPAD_LOAD_AOP:-0}"
++    MACOSONIPAD_LOAD_ISP="${MACOSONIPAD_LOAD_ISP:-0}"
++    MACOSONIPAD_ENABLE_STYLUS="${MACOSONIPAD_ENABLE_STYLUS:-0}"
++fi
++
+ # Target RP2350 dongle board (default: waveshare_rp2350_usb_a; also supports
+ # waveshare_rp2350_usb_c, waveshare_rp2350_usb_cm, pico2, waveshare_rp2350_zero, pimoroni_tiny2350,
+ # or any RP2350 PICO_BOARD from Pico SDK 2.2.0)
+diff --git a/source/patcher/boards.py b/source/patcher/boards.py
+index e24f2ed..ca0560a 100644
+--- a/source/patcher/boards.py
++++ b/source/patcher/boards.py
+@@ -67,6 +67,14 @@ BOARDS: dict[str, BoardSpec] = {
+     "j218":  BoardSpec("j218",  "iPad11,4", "iPad Air (3rd gen, Cellular)",           "A12",  "0x8020", "0x1E", "a12_spring2019", "j217",    "j218ap",  "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 3),
+     "j171a": BoardSpec("j171a", "iPad11,6", 'iPad 10.2" (8th gen, Wi-Fi)',            "A12",  "0x8020", "0x24", "a12_102",        "ipad11b", "j171aap", "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 3),
+     "j172a": BoardSpec("j172a", "iPad11,7", 'iPad 10.2" (8th gen, Cellular)',         "A12",  "0x8020", "0x26", "a12_102",        "ipad11b", "j172aap", "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 3),
++    # --- A12 (T8020, Lightning) -- iPhone (EXPERIMENTAL: not an iPad; see note in README port) ---
++    # Headless/"Mac mini" target: no camera, no Face ID/TrueDepth, no Apple Pencil, so aop_fw/isp_fw
++    # are left "" on purpose (not a TODO -- there's deliberately nothing to point them at), and
++    # config.env.example defaults MACOSONIPAD_ENABLE_AOP/LOAD_AOP/LOAD_ISP/ENABLE_STYLUS to 0 for
++    # this board. If a later use case wants Face ID or the cameras, those firmware paths and the
++    # fstab/xART SEP-pruning logic in devicetree_patch.py (written for iPad's Touch ID SEP layout)
++    # both still need real work -- revisit this comment before relying on either.
++    "d321":  BoardSpec("d321",  "iPhone11,2", "iPhone XS (Global/Canada, single-SIM)", "A12",  "0x8020", "0x0E", "a12_iphone", "d321",    "d321ap",  "Firmware/agx/armfw_g11p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA12", "Lightning", 4),
+     # --- A13 (T8030, Lightning) ---
+     "j181":  BoardSpec("j181",  "iPad12,1", 'iPad 10.2" (9th gen, Wi-Fi)',            "A13",  "0x8030", "0x18", "a13", "ipad12p", "j181ap", "Firmware/agx/armfw_g12p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA13", "Lightning", 3),
+     "j182":  BoardSpec("j182",  "iPad12,2", 'iPad 10.2" (9th gen, Cellular)',         "A13",  "0x8030", "0x1A", "a13", "ipad12p", "j182ap", "Firmware/agx/armfw_g12p.im4p", "Firmware/SmartIOFirmware_ASCv2.im4p", "AGXMetalA13", "Lightning", 3),
+diff --git a/source/patcher/devicetree_patch.py b/source/patcher/devicetree_patch.py
+index 595a0e8..9e57e6c 100644
+--- a/source/patcher/devicetree_patch.py
++++ b/source/patcher/devicetree_patch.py
+@@ -221,7 +221,7 @@ def patch_devicetree_for_macos(
+     if b"t8027" in root_compat or prod_model.startswith("iPad8,"):
+         is_a12z = prod_model in ("iPad8,9", "iPad8,10", "iPad8,11", "iPad8,12")
+         soc_info = ("Apple A12Z Bionic" if is_a12z else "Apple A12X Bionic", 4, 4, "LPDDR4X")
+-    elif b"t8020" in root_compat or prod_model.startswith("iPad11,"):
++    elif b"t8020" in root_compat or prod_model.startswith("iPad11,") or prod_model.startswith("iPhone11,"):
+         soc_info = ("Apple A12 Bionic", 2, 4, "LPDDR4X")
+     elif b"t8030" in root_compat or prod_model.startswith("iPad12,"):
+         soc_info = ("Apple A13 Bionic", 2, 4, "LPDDR4X")
+diff --git a/source/profiles/releases.json b/source/profiles/releases.json
+index 921c3df..188b455 100644
+--- a/source/profiles/releases.json
++++ b/source/profiles/releases.json
+@@ -67,6 +67,19 @@
+             "dec/a13_{build}/kernelcache.release.iPad12,1*"
+           ],
+           "url": "https://updates.cdn-apple.com/2026FallFCS/85c64856-b2bc-4786-aea2-6a5f63233d8b/iPad_10.2_2021_27.3.1_24C101_Restore.ipsw"
++        },
++        "a12_iphone": {
++          "_TODO": "PLACEHOLDER -- version/build/url below are NOT real. Run `.venv/bin/python tools/resolve_release.py --add-profile <name>` (reads lookup_device via the live Apple TSS/ipsw.me signing catalog) or `tools/fetch_tss_ticket.py` to fill these with the actual currently-signed iPhone11,2 build + CDN URL before running anything else.",
++          "version": "UNKNOWN",
++          "build": "UNKNOWN",
++          "lookup_device": "iPhone11,2",
++          "fw_subdir": "a12_iphone_{build}",
++          "dec_subdir": "a12_iphone_{build}",
++          "kernel_candidates": [
++            "a12_iphone_{build}/{build}__*/kernelcache.release.iPhone11,2*",
++            "dec/a12_iphone_{build}/kernelcache.release.iPhone11,2*"
++          ],
++          "url": "UNKNOWN"
+         }
+       }
+     },
